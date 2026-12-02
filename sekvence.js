@@ -10,10 +10,12 @@
   const rezim = parametry.get('rezim') || (sada === 'tel' ? 'cas' : 'pripnuti');
   const omezenyPohyb = matchMedia('(prefers-reduced-motion: reduce)').matches && parametry.get('pohyb') !== '1';
   const OKNO = sada === 'tel' ? 17 : 22;
+  const vyhlazeni = parametry.get('vyhlazeni') !== '0';
+  let zobrazeno = 0, posledniKrok = 0;
   const SOUBEZNE = 6;
 
   const mereni = {
-    sada, rezim, okno: OKNO, omezenyPohyb,
+    sada, rezim, okno: OKNO, omezenyPohyb, vyhlazeni,
     prohlizec: zjistitProhlizec(),
     pametZarizeniGB: navigator.deviceMemory || null,
     dpr: devicePixelRatio, okno_px: innerWidth + '×' + innerHeight,
@@ -45,6 +47,13 @@
     if (r === rezim) a.className = 'aktivni';
     prepinac.appendChild(a);
   });
+  {
+    const a = document.createElement('a');
+    const p = new URLSearchParams(location.search); p.set('vyhlazeni', vyhlazeni ? '0' : '1');
+    a.href = '?' + p.toString(); a.textContent = vyhlazeni ? 'Vyhlazení: zapnuto' : 'Vyhlazení: vypnuto';
+    if (vyhlazeni) a.className = 'aktivni';
+    prepinac.appendChild(a);
+  }
   [['tel', 'Sada telefon'], ['pc', 'Sada počítač']].forEach(([s, text]) => {
     const a = document.createElement('a');
     const p = new URLSearchParams(location.search); p.set('sada', s);
@@ -149,13 +158,35 @@
         const r = zaber.getBoundingClientRect();
         const draha = zaber.offsetHeight - innerHeight;
         const p = Math.min(1, Math.max(0, -r.top / draha));
-        aktualni = Math.round(p * (manifest.pocet - 1));
+        const cil = p * (manifest.pocet - 1);
+        if (vyhlazeni) {
+          // Zobrazená pozice dobíhá k cíli (setrvačnost) – nezávisle na obnovovací frekvenci displeje
+          const dt = posledniKrok ? Math.min(100, t - posledniKrok) : 16;
+          zobrazeno += (cil - zobrazeno) * (1 - Math.exp(-dt / 90));
+          if (Math.abs(cil - zobrazeno) > 0.01) aktivniDo = Math.max(aktivniDo, t + 50);
+          else zobrazeno = cil;
+        } else {
+          zobrazeno = cil;
+        }
+        aktualni = Math.round(zobrazeno);
+      } else {
+        zobrazeno = aktualni;
       }
+      posledniKrok = t;
       pripravitOkno();
       const k = nejblizsiRozbaleny(aktualni);
       if (k !== aktualni && k >= 0 && t < aktivniDo) mereni.chybiSnimek++;
-      if (k >= 0 && k !== nakresleny) {
-        kreslit(rozbalene.get(k)); nakresleny = k; mereni.kreslenoSnimku++;
+      // Prolínání: dva sousední snímky přes sebe podle zlomku pozice
+      const a = Math.floor(zobrazeno), b = Math.min(manifest.pocet - 1, a + 1), zlomek = zobrazeno - a;
+      const prolnout = vyhlazeni && zlomek > 0.02 && zlomek < 0.98 && rozbalene.has(a) && rozbalene.has(b);
+      const stav = prolnout ? a + zlomek : k;
+      if (k >= 0 && stav !== nakresleny) {
+        if (prolnout) {
+          kreslit(rozbalene.get(a)); ctx.globalAlpha = zlomek; kreslit(rozbalene.get(b)); ctx.globalAlpha = 1;
+        } else {
+          kreslit(rozbalene.get(k));
+        }
+        nakresleny = stav; mereni.kreslenoSnimku++;
         if (mereni.prvniSnimekMs === null) mereni.prvniSnimekMs = Math.round(performance.now() - start);
       }
     }
@@ -243,7 +274,7 @@
   setInterval(() => {
     const mb = (mereni.stazenoB / 1048576).toFixed(2);
     obsah.innerHTML =
-      'sada ' + sada + ' · režim ' + (omezenyPohyb ? 'klidná verze' : rezim) + ' · ' + mereni.prohlizec + '<br>' +
+      'sada ' + sada + ' · režim ' + (omezenyPohyb ? 'klidná verze' : rezim + (vyhlazeni && rezim === 'pripnuti' ? ' + vyhlazení' : '')) + ' · ' + mereni.prohlizec + '<br>' +
       'první snímek: <span class="' + trida(mereni.prvniSnimekMs !== null && mereni.prvniSnimekMs < 2000) + '">' + (mereni.prvniSnimekMs ?? '…') + ' ms</span>' +
       ' · vše: ' + (mereni.vseStazenoMs ?? '…') + ' ms<br>' +
       'staženo: ' + mereni.stazeno + '/' + mereni.celkem + ' · ' + mb + ' MB<br>' +
