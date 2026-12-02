@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zkouška linky E0 – sekvence snímků</title>
+<style>
+  :root { --krem: #efe6d8; --tma: #15110d; --oliva: #7d8a5a; --oranz: #d9772b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--tma); color: var(--krem); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: relative; z-index: 2; padding: 20px 22px 0; }
+  header h1 { margin: 0; font-size: clamp(28px, 6vw, 56px); line-height: 1.05; font-weight: 700; letter-spacing: -0.01em; }
+  header p { margin: 8px 0 0; max-width: 40em; color: #cdbfa9; }
+  .prepinac { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .prepinac a { color: var(--krem); border: 1px solid #5b4f40; border-radius: 999px; padding: 6px 14px; text-decoration: none; font-size: 15px; }
+  .prepinac a.aktivni { background: var(--krem); color: var(--tma); border-color: var(--krem); }
+  #zaber { position: relative; }
+  #zaber .lepidlo { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+  #platno { width: 100%; height: 100%; display: block; background: #1d1813; }
+  #zaber .titulek { position: absolute; left: 22px; bottom: 28px; right: 22px; font-size: clamp(22px, 4.5vw, 44px); font-weight: 700; line-height: 1.1; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+  #znovu { position: absolute; right: 18px; top: 18px; display: none; background: rgba(21,17,13,.7); color: var(--krem); border: 1px solid #5b4f40; border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+  main { max-width: 42em; margin: 0 auto; padding: 48px 22px 260px; }
+  main h2 { font-size: 26px; margin: 40px 0 8px; }
+  #mereni { position: fixed; left: 8px; bottom: 8px; z-index: 5; max-width: calc(100vw - 16px); background: rgba(10,8,6,.88); border: 1px solid #4a3f33; border-radius: 10px; padding: 10px 12px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #e9dfcf; }
+  #mereni.zavreno .obsah { display: none; }
+  #mereni button { font: inherit; background: var(--krem); color: var(--tma); border: 0; border-radius: 6px; padding: 4px 10px; margin: 6px 6px 0 0; }
+  #mereni .spatne { color: #ff9d7a; }
+  #mereni .dobre { color: #b8d99a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zkouška linky E0</h1>
+  <p>Zástupná scéna z Blenderu jako sekvence snímků. Nejde o vzhled, ale o měření: jak rychle se zobrazí, kolik váží, jestli je plynulá a jestli běží v telefonu a v prohlížeči uvnitř LinkedInu.</p>
+  <div class="prepinac" id="prepinac"></div>
+</header>
+
+<section id="zaber" aria-label="Hlavní záběr">
+  <div class="lepidlo">
+    <canvas id="platno" role="img" aria-label="Korková podložka na stole, kamera se k ní přibližuje"></canvas>
+    <div class="titulek">Jeden objekt, jeden svět.</div>
+    <button id="znovu" type="button">Přehrát znovu</button>
+  </div>
+</section>
+
+<main>
+  <h2>Co zkoušíme</h2>
+  <p>Nahoře je hlavní záběr. Ve <strong>režimu připnutí</strong> se stránka na chvíli zastaví a posun přehrává záběr. V <strong>režimu časem</strong> se záběr přehraje sám a stránka se posouvá normálně.</p>
+  <p>Telefon dostane vlastní sadu snímků na výšku. Počítač sadu na šířku. V paměti se drží rozbalených jen pár snímků kolem aktuálního, ostatní zůstávají zabalené.</p>
+  <h2>Co prosím udělat</h2>
+  <p>1. Projdi stránku v obou režimech: pomalu dolů, rychle nahoru, znovu dolů.</p>
+  <p>2. Všimni si, jestli se obraz zadrhává, bliká, nebo jestli se stránka sama obnoví.</p>
+  <p>3. Dole vlevo je panel s měřením. Klepni na „Zkopírovat výsledky“ a pošli mi je.</p>
+  <p>4. Totéž zopakuj, když stránku otevřeš z odkazu v aplikaci LinkedIn.</p>
+  <h2>Odkud scéna je</h2>
+  <p>Scénu postavil Claude kódem v Blenderu 5.3 a vykreslil ji v cloudu bez grafické karty. Materiály jsou vygenerované, aby obraz měl skutečnou členitost a snímky realistickou váhu.</p>
+  <p>Tohle je zkouška techniky. Výtvarná podoba webu teprve vznikne.</p>
+</main>
+
+<div id="mereni" aria-live="polite"><div class="obsah" id="mereniObsah">Měřím…</div>
+  <button id="kopie" type="button">Zkopírovat výsledky</button><button id="sbalit" type="button">Sbalit</button></div>
+
+<script src="sekvence.js"></script>
+</body>
+</html>
