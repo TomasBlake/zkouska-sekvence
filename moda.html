@@ -74,7 +74,7 @@
     const s = Math.max(W / img.width, H / img.height);
     const w = img.width * s, h = img.height * s;
     // na úzké obrazovce posunout výřez k postavě (je vpravo)
-    const x = (W - w) * (W / H < 1 ? 0.15 : 0.5), y = (H - h) / 2;
+    const x = (W - w) * (W / H < 1 ? 0.78 : 0.5), y = (H - h) / 2;
     ctx.clearRect(0, 0, W, H); ctx.drawImage(img, x, y, w, h);
   }
   function snimek(i) {
