@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIELD / 00 – zkouška K0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #e9ebe6; --muted: #9aa39b; --bg: #0c0e0d; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--ink); font-family: 'Inter Tight', system-ui, sans-serif; }
+  header { position: fixed; inset: 0 0 auto 0; display: flex; justify-content: space-between; padding: 22px 32px;
+           font-size: 12px; letter-spacing: .18em; text-transform: uppercase; z-index: 10; mix-blend-mode: difference; }
+  .scena { height: 320vh; position: relative; }
+  .ram { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .nadpis { position: absolute; left: 5vw; top: 22vh; font-weight: 200; font-size: clamp(56px, 11vw, 190px);
+            line-height: .9; letter-spacing: -.02em; text-transform: uppercase; }
+  .nadpis span { display: block; }
+  .popis { position: absolute; left: 5.3vw; bottom: 9vh; max-width: 340px; font-size: 13px; line-height: 1.6;
+           color: var(--muted); letter-spacing: .02em; z-index: 3; }
+  .popis b { display: block; color: var(--ink); font-weight: 500; letter-spacing: .16em; font-size: 11px; margin-bottom: 8px; }
+  .serie { position: absolute; right: 4vw; bottom: 9vh; text-align: right; font-size: 11px; letter-spacing: .2em;
+           text-transform: uppercase; color: var(--muted); z-index: 3; }
+  .serie strong { display: block; color: var(--ink); font-weight: 300; font-size: 34px; letter-spacing: .02em; }
+  .dal { min-height: 60vh; display: grid; place-items: center; color: var(--muted); font-size: 13px; letter-spacing: .1em; }
+  @media (prefers-reduced-motion: reduce) { .scena { height: 100vh; } }
+</style>
+</head>
+<body>
+<header><span>FIELD / 00</span><span>Series 001 — Technical Shell</span></header>
+<section class="scena" id="scena">
+  <div class="ram">
+    <canvas id="pozadi"></canvas>
+    <div class="nadpis" aria-label="Worn by weather."><span>Worn</span><span>by weather.</span></div>
+    <canvas id="postava"></canvas>
+    <p class="popis"><b>Field shell 01</b>Šalvějová technická bunda. Vyrobená na déšť, střih na přehlídku.</p>
+    <div class="serie">Look<strong id="cislo">01 / 12</strong></div>
+  </div>
+</section>
+<div class="dal">Zkouška K0 · Blender (kompozice, kamera) + AI (vzhled, pohyb) · scroll řídí záběr</div>
+<script>
+(() => {
+  const N = 49, cesta = 'moda/zaber1/';
+  const bg = document.getElementById('pozadi'), fg = document.getElementById('postava');
+  const cb = bg.getContext('2d'), cf = fg.getContext('2d');
+  const snimky = [], postavy = [];
+  const nacti = (src) => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+  const jm = (p, i) => cesta + p + String(i + 1).padStart(4, '0') + '.webp';
+  let aktualni = -1, cil = 0, zobrazeno = 0;
+
+  function velikost() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    for (const c of [bg, fg]) { c.width = innerWidth * d; c.height = innerHeight * d; }
+    aktualni = -1;
+  }
+  function kresli(ctx, img) {
+    if (!img) return;
+    const W = ctx.canvas.width, H = ctx.canvas.height;
+    const s = Math.max(W / img.width, H / img.height);
+    const w = img.width * s, h = img.height * s;
+    // na úzké obrazovce posunout výřez k postavě (je vpravo)
+    const x = (W - w) * (W / H < 1 ? 0.15 : 0.5), y = (H - h) / 2;
+    ctx.clearRect(0, 0, W, H); ctx.drawImage(img, x, y, w, h);
+  }
+  function snimek(i) {
+    if (i === aktualni) return;
+    aktualni = i;
+    kresli(cb, snimky[i] || snimky[0]);
+    kresli(cf, postavy[i] || postavy[0]);
+  }
+  function prubeh() {
+    const r = document.getElementById('scena').getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+    cil = p * (N - 1);
+  }
+  function smycka() {
+    zobrazeno += (cil - zobrazeno) * 0.12;
+    snimek(Math.round(zobrazeno));
+    requestAnimationFrame(smycka);
+  }
+  addEventListener('resize', velikost); addEventListener('scroll', prubeh, { passive: true });
+  velikost();
+  nacti(jm('f_', 0)).then(i => { snimky[0] = i; return nacti(jm('p_', 0)); }).then(i => {
+    postavy[0] = i; snimek(0);
+    for (let k = 1; k < N; k++) { nacti(jm('f_', k)).then(x => snimky[k] = x); nacti(jm('p_', k)).then(x => postavy[k] = x); }
+    prubeh(); requestAnimationFrame(smycka);
+  });
+})();
+</script>
+</body>
+</html>
