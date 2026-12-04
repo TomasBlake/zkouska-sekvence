@@ -1,8 +1,10 @@
-sed -n '/^blender.lonskylab.com/,/^}/p' /root/n8n/Caddyfile.prodej | python3 -c '
-import sys, re, hashlib
-t = sys.stdin.read()
-t = re.sub(r"[0-9A-Za-z_\-]{24,}", lambda m: "<klic otisk " + hashlib.sha256(m.group(0).encode()).hexdigest()[:8] + " delka " + str(len(m.group(0))) + ">", t)
-print(t)
-' | grep -v "^\s*$" | head -45
-ls -lt /root/n8n/ | grep Caddyfile | head -5
-echo LOG-KONEC
+set -e
+F=/root/n8n/Caddyfile.prodej
+Z=$F.pred-authorization-$(date +%Y%m%d%H%M%S)
+cp $F $Z
+perl -0pi -e 's/header X-Blender-Klic "([0-9a-f]{64})"/header Authorization "Bearer $1"/; s/header_up -X-Blender-Klic/header_up -Authorization/' $F
+grep -c 'header Authorization "Bearer [0-9a-f]\{64\}"' $F || { cp $Z $F; echo NEZMENENO; exit 1; }
+docker run --rm -v $F:/etc/caddy/Caddyfile:ro dt-caddy-limit caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || { cp $Z $F; echo VRACENO; exit 1; }
+cd /root/n8n && docker compose restart caddy >/dev/null 2>&1; sleep 3
+docker ps --filter name=n8n-caddy --format '{{.Status}}'
+echo AUTH-OK
