@@ -26,10 +26,22 @@
            text-transform: uppercase; color: var(--muted); z-index: 3; }
   .serie strong { display: block; color: var(--ink); font-weight: 300; font-size: 34px; letter-spacing: .02em; }
   .dal { min-height: 60vh; display: grid; place-items: center; color: var(--muted); font-size: 13px; letter-spacing: .1em; }
+  .rezimy { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: 4px;
+            background: rgba(10,12,11,.55); backdrop-filter: blur(8px); padding: 4px; border-radius: 999px; }
+  .rezimy button { font: 500 12px 'Inter Tight', sans-serif; letter-spacing: .08em; color: var(--ink); background: none;
+                   border: 0; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+  .rezimy button[aria-pressed="true"] { background: var(--ink); color: #111; }
+  .napoveda { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 20; font-size: 12px;
+              color: var(--muted); letter-spacing: .04em; }
+  body.film .scena, body.mys .scena { height: 100vh; }
   @media (prefers-reduced-motion: reduce) { .scena { height: 100vh; } }
 </style>
 </head>
 <body>
+<nav class="rezimy" aria-label="Jak se záběr hýbe">
+  <button data-r="posun">Posun stránky</button><button data-r="film">Film</button><button data-r="mys">Myš</button>
+</nav>
+<p class="napoveda" id="napoveda"></p>
 <header><span>FIELD / 00</span><span>Series 001 — Technical Shell</span></header>
 <section class="scena" id="scena">
   <div class="ram">
@@ -71,13 +83,32 @@
     kresli(cb, snimky[i] || snimky[0]);
     kresli(cf, postavy[i] || postavy[0]);
   }
+  const NAPOVEDA = { posun: 'Posouvej stránku – posun řídí kameru.', film: 'Záběr se přehraje sám jako film. Klikni na obraz pro opakování.',
+                     mys: 'Pohybuj myší vlevo a vpravo (na telefonu táhni prstem).' };
+  let rezim = new URLSearchParams(location.search).get('rezim') || 'posun', filmStart = 0;
+  function nastavRezim(r) {
+    rezim = r; document.body.className = r === 'posun' ? '' : r;
+    document.querySelectorAll('.rezimy button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r === r)));
+    document.getElementById('napoveda').textContent = NAPOVEDA[r];
+    scrollTo(0, 0); zobrazeno = 0; cil = 0; filmStart = performance.now();
+  }
+  document.querySelectorAll('.rezimy button').forEach(b => b.addEventListener('click', () => nastavRezim(b.dataset.r)));
+  addEventListener('pointermove', e => { if (rezim === 'mys') cil = (e.clientX / innerWidth) * (N - 1); });
+  addEventListener('click', e => { if (rezim === 'film' && !e.target.closest('.rezimy')) filmStart = performance.now(); });
   function prubeh() {
+    if (rezim !== 'posun') return;
     const r = document.getElementById('scena').getBoundingClientRect();
     const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
     cil = p * (N - 1);
   }
-  function smycka() {
-    zobrazeno += (cil - zobrazeno) * 0.12;
+  function filmCil(now) {
+    const t = Math.min(1, Math.max(0, (now - filmStart - 400) / 3600));
+    const e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    return e * (N - 1);
+  }
+  function smycka(now) {
+    if (rezim === 'film') { cil = filmCil(now); zobrazeno = cil; }
+    else zobrazeno += (cil - zobrazeno) * (rezim === 'mys' ? 0.08 : 0.12);
     snimek(Math.round(zobrazeno));
     requestAnimationFrame(smycka);
   }
@@ -86,7 +117,7 @@
   nacti(jm('f_', 0)).then(i => { snimky[0] = i; return nacti(jm('p_', 0)); }).then(i => {
     postavy[0] = i; snimek(0);
     for (let k = 1; k < N; k++) { nacti(jm('f_', k)).then(x => snimky[k] = x); nacti(jm('p_', k)).then(x => postavy[k] = x); }
-    prubeh(); requestAnimationFrame(smycka);
+    nastavRezim(rezim); prubeh(); requestAnimationFrame(smycka);
   });
 })();
 </script>
